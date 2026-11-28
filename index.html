@@ -1,1 +1,83 @@
 
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Pixel Terrarium</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div id="app">
+        <!-- 상단: 횡스크롤 도트 월드 -->
+        <section id="top-screen">
+            <canvas id="world-canvas"></canvas>
+            <div id="top-overlay">
+                <span id="time-display">DAY 1 | 08:00</span>
+                <span id="camera-target">시점: 자유</span>
+            </div>
+        </section>
+
+        <!-- 하단: 관리자 대시보드 -->
+        <section id="bottom-screen">
+            <!-- 캐릭터 빠른 선택 바 -->
+            <div id="char-selector"></div>
+
+            <!-- 선택된 캐릭터 정보 패널 -->
+            <div id="char-detail">
+                <div id="no-selection">상단 화면이나 위 목록에서 관찰할 캐릭터를 선택하세요.</div>
+                
+                <div id="detail-content" class="hidden">
+                    <div class="char-header">
+                        <div>
+                            <h2 id="char-name">이름</h2>
+                            <span id="char-trait" class="badge">성격</span>
+                        </div>
+                        <div id="char-state" class="state-tag">산책 중</div>
+                    </div>
+
+                    <!-- 4대 욕구 게이지 -->
+                    <div class="needs-grid">
+                        <div class="need-item">
+                            <span>배고픔</span>
+                            <div class="bar-bg"><div id="bar-hunger" class="bar-fill"></div></div>
+                        </div>
+                        <div class="need-item">
+                            <span>수면</span>
+                            <div class="bar-bg"><div id="bar-energy" class="bar-fill"></div></div>
+                        </div>
+                        <div class="need-item">
+                            <span>사교</span>
+                            <div class="bar-bg"><div id="bar-social" class="bar-fill"></div></div>
+                        </div>
+                        <div class="need-item">
+                            <span>평온</span>
+                            <div class="bar-bg"><div id="bar-stress" class="bar-fill"></div></div>
+                        </div>
+                    </div>
+
+                    <!-- 관리자 개입 버튼 (뼈대) -->
+                    <div class="action-bar">
+                        <button id="btn-move">강제 이동</button>
+                        <button id="btn-gift">간식 주기</button>
+                        <button id="btn-intro">소개 주선</button>
+                    </div>
+
+                    <!-- 관계도 및 속마음 요약 -->
+                    <div id="relation-box">
+                        <h3>인간관계 & 최근 속마음</h3>
+                        <ul id="relation-list"></ul>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 하단 실시간 관찰 로그 -->
+            <div id="log-container">
+                <div id="log-list"></div>
+            </div>
+        </section>
+    </div>
+
+    <script type="module" src="main.js"></script>
+</body>
+</html>
