@@ -1,8 +1,7 @@
-
-import { WORLD_CONFIG } from './config.js';
-import { Character } from './character.js';
-import { RelationManager } from './relation.js';
-import { UIManager } from './ui.js';
+import { WORLD_CONFIG } from './config.js?v=2';
+import { Character } from './character.js?v=2';
+import { RelationManager } from './relation.js?v=2';
+import { UIManager } from './ui.js?v=2';
 
 class PocketVillaGame {
     constructor() {
@@ -12,13 +11,12 @@ class PocketVillaGame {
         this.characters = [];
         this.selectedId = null;
         this.cameraX = 0;
+        this.isMoveMode = false;
 
-        // 드래그 스크롤용 변수
         this.isDragging = false;
         this.dragStartX = 0;
         this.cameraStartX = 0;
 
-        // 게임 내 시간 (현실 1초 = 게임 5분)
         this.day = 1;
         this.hour = 8;
         this.minute = 0;
@@ -37,7 +35,6 @@ class PocketVillaGame {
     }
 
     _initWorld() {
-        // 초기 테스트 입주민 4명 배치 (추후 커스터마이징 시스템과 연결)
         this.characters = [
             new Character({ id: 'c1', name: '시우', personality: 'CYNICAL', color: '#6366f1', x: 200 }),
             new Character({ id: 'c2', name: '하린', personality: 'HYPER', color: '#f43f5e', x: 420 }),
@@ -55,25 +52,29 @@ class PocketVillaGame {
         this.canvas.height = rect.height;
     }
 
+    toggleMoveMode(forceState = null) {
+        this.isMoveMode = forceState !== null ? forceState : !this.isMoveMode;
+        this.ui.setMoveModeUI(this.isMoveMode);
+    }
+
     _bindCanvasEvents() {
-        const getClientX = (e) => e.touches ? e.touches[0].clientX : e.clientX;
-        const getClientY = (e) => e.touches ? e.touches[0].clientY : e.clientY;
+        const getClientX = (e) => e.touches ? e.touches.clientX : e.clientX;
 
         const onDown = (e) => {
             this.isDragging = true;
             this.dragStartX = getClientX(e);
             this.cameraStartX = this.cameraX;
             this.downX = this.dragStartX;
-            this.downY = getClientY(e);
         };
 
         const onMove = (e) => {
             if (!this.isDragging) return;
             const dx = getClientX(e) - this.dragStartX;
-            if (Math.abs(dx) > 5) {
-                // 수동 드래그 시 카메라 추적 해제
-                this.selectedId = null;
-                this.ui.updateSelection(null);
+            if (Math.abs(dx) > 6) {
+                if (!this.isMoveMode) {
+                    this.selectedId = null;
+                    this.ui.updateSelection(null);
+                }
                 this.cameraX = Math.max(0, Math.min(WORLD_CONFIG.width - this.canvas.width, this.cameraStartX - dx));
             }
         };
@@ -82,11 +83,10 @@ class PocketVillaGame {
             if (!this.isDragging) return;
             this.isDragging = false;
 
-            // 드래그가 아닌 짧은 터치(탭)인 경우 캐릭터 선택 판정
-            const upX = e.changedTouches ? e.changedTouches[0].clientX : e.clientX;
+            const upX = e.changedTouches ? e.changedTouches.clientX : e.clientX;
             if (Math.abs(upX - this.downX) < 8) {
                 const rect = this.canvas.getBoundingClientRect();
-                const worldClickX = (upX - rect.left) + this.cameraX;
+                const worldClickX = Math.round((upX - rect.left) + this.cameraX);
                 this._handleCanvasTap(worldClickX);
             }
         };
@@ -101,7 +101,18 @@ class PocketVillaGame {
     }
 
     _handleCanvasTap(worldX) {
-        // 클릭 위치 근처 캐릭터 찾기
+        // 강제 이동 모드일 경우 해당 위치로 즉시 이동 명령
+        if (this.isMoveMode) {
+            const char = this.getSelectedCharacter();
+            if (char) {
+                char.forceMoveTo(worldX);
+                this.ui.addLog(`[관리자] ${char.name}을(를) 복도 ${worldX}m 지점으로 이동시켰습니다.`, 'sys');
+                this.ui.updateDetail();
+            }
+            this.toggleMoveMode(false);
+            return;
+        }
+
         const clicked = this.characters.find(c => Math.abs(c.x - worldX) < 25);
         if (clicked) {
             this.selectCharacter(clicked.id);
@@ -109,6 +120,7 @@ class PocketVillaGame {
     }
 
     selectCharacter(id) {
+        this.toggleMoveMode(false);
         this.selectedId = id;
         this.ui.updateSelection(id);
     }
@@ -128,21 +140,17 @@ class PocketVillaGame {
     }
 
     update(dt) {
-        // 캐릭터 업데이트
         this.characters.forEach(c => c.update(dt));
-
-        // 근접 캐릭터 간 대화 판정
         this._checkInteractions();
 
-        // 선택된 캐릭터가 있으면 카메라가 부드럽게 추적
+        // 이동 모드 중에는 카메라가 강제 고정되지 않아 원하는 곳을 스크롤해 찍을 수 있음
         const target = this.getSelectedCharacter();
-        if (target) {
+        if (target && !this.isMoveMode) {
             const desiredCamX = target.x - this.canvas.width / 2;
             const clampedCamX = Math.max(0, Math.min(WORLD_CONFIG.width - this.canvas.width, desiredCamX));
             this.cameraX += (clampedCamX - this.cameraX) * 5 * dt;
         }
 
-        // 1초 단위 게임 틱 (시간 및 욕구 갱신)
         this.tickAccumulator += dt * 1000;
         if (this.tickAccumulator >= WORLD_CONFIG.tickRate) {
             this.tickAccumulator -= WORLD_CONFIG.tickRate;
@@ -160,7 +168,7 @@ class PocketVillaGame {
                 if (a.cooldowns.has(b.id) || b.cooldowns.has(a.id)) continue;
 
                 const dist = Math.abs(a.x - b.x);
-                if (dist <= WORLD_CONFIG.talkDistance && Math.random() < 0.03) {
+                if (dist <= WORLD_CONFIG.talkDistance && Math.random() < 0.035) {
                     this._startConversation(a, b);
                 }
             }
@@ -168,7 +176,6 @@ class PocketVillaGame {
     }
 
     _startConversation(a, b) {
-        // 둘 중 한 명이 먼저 말을 검
         const [speaker, listener] = Math.random() < 0.5 ? [a, b] : [b, a];
 
         speaker.state = 'TALK';
@@ -181,19 +188,18 @@ class PocketVillaGame {
         speaker.cooldowns.set(listener.id, WORLD_CONFIG.talkCooldown);
         listener.cooldowns.set(speaker.id, WORLD_CONFIG.talkCooldown);
 
-        // 사교 욕구 소폭 회복
         speaker.needs.social = Math.min(100, speaker.needs.social + 8);
         listener.needs.social = Math.min(100, listener.needs.social + 8);
 
         const result = this.relationManager.interact(speaker, listener);
 
-        speaker.say(result.speakerText, 4);
+        speaker.say(result.speakerText, 4.2);
         setTimeout(() => {
-            if (listener.state === 'TALK') listener.say(result.listenerText, 3.5);
+            if (listener.state === 'TALK') listener.say(result.listenerText, 3.8);
         }, 1200);
 
         const logType = result.deltaB > 0 ? 'good' : (result.deltaB < 0 ? 'bad' : 'normal');
-        this.ui.addLog(`${speaker.name} → ${listener.name}: "${result.speakerText}" (호감 ${result.deltaB >= 0 ? '+' : ''}${result.deltaB})`, logType);
+        this.ui.addLog(`${speaker.name} -> ${listener.name}: "${result.speakerText}" (호감 ${result.deltaB >= 0 ? '+' : ''}${result.deltaB})`, logType);
         this.ui.updateDetail();
     }
 
@@ -220,10 +226,8 @@ class PocketVillaGame {
         ctx.save();
         ctx.translate(-Math.round(this.cameraX), 0);
 
-        // 포켓 빌라 복도 배경 그리기
         this._drawVillaBackground(ctx);
 
-        // 입주민 캐릭터 그리기
         this.characters.forEach(c => {
             c.draw(ctx, c.id === this.selectedId);
         });
@@ -234,26 +238,22 @@ class PocketVillaGame {
     _drawVillaBackground(ctx) {
         const groundY = WORLD_CONFIG.groundY;
 
-        // 벽면
         ctx.fillStyle = '#27272a';
         ctx.fillRect(0, 0, WORLD_CONFIG.width, groundY);
 
-        // 벽지 띠
         ctx.fillStyle = '#3f3f46';
         ctx.fillRect(0, groundY - 60, WORLD_CONFIG.width, 4);
 
-        // 일정 간격으로 방문과 창문 배치 (빌라 복도 느낌)
         for (let x = 80; x < WORLD_CONFIG.width - 80; x += 260) {
-            // 방문
+            // 방문 및 호수 표시
             ctx.fillStyle = '#52525b';
             ctx.fillRect(x, groundY - 95, 54, 95);
             ctx.fillStyle = '#71717a';
             ctx.fillRect(x + 6, groundY - 89, 42, 83);
-            // 문손잡이
             ctx.fillStyle = '#fbbf24';
             ctx.fillRect(x + 40, groundY - 48, 5, 5);
 
-            // 복도 창문
+            // 창문
             ctx.fillStyle = '#1e293b';
             ctx.fillRect(x + 110, groundY - 110, 70, 50);
             ctx.strokeStyle = '#71717a';
@@ -261,11 +261,18 @@ class PocketVillaGame {
             ctx.strokeRect(x + 110, groundY - 110, 70, 50);
         }
 
-        // 바닥 (나무 마루 느낌)
+        // 바닥 및 거리 눈금
         ctx.fillStyle = '#451a03';
         ctx.fillRect(0, groundY, WORLD_CONFIG.width, this.canvas.height - groundY);
         ctx.fillStyle = '#78350f';
         ctx.fillRect(0, groundY, WORLD_CONFIG.width, 6);
+
+        ctx.fillStyle = '#a1a1aa';
+        ctx.font = '9px monospace';
+        ctx.textAlign = 'center';
+        for (let m = 100; m < WORLD_CONFIG.width; m += 200) {
+            ctx.fillText(`${m}m`, m, groundY + 26);
+        }
     }
 }
 
