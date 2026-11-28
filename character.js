@@ -1,11 +1,19 @@
-import { WORLD_CONFIG, PERSONALITIES } from './config.js';
+import { WORLD_CONFIG, PERSONALITIES } from './config.js?v=4';
 
 export class Character {
-    constructor({ id, name, personality, color, x }) {
+    constructor({ id, name, personality, appearance, x }) {
         this.id = id;
         this.name = name;
         this.personality = personality;
-        this.color = color;
+
+        // 커스텀 외형 데이터
+        this.appearance = appearance || {
+            hairStyle: 'SHORT',
+            hairColor: '#18181b',
+            skinColor: '#fde68a',
+            outfitColor: '#6366f1'
+        };
+        this.color = this.appearance.outfitColor; // 탭 인디케이터용 대표색
 
         this.x = x;
         this.y = WORLD_CONFIG.groundY;
@@ -143,7 +151,6 @@ export class Character {
         const drawX = Math.round(this.x - this.width / 2);
         const drawY = Math.round(this.y - this.height);
 
-        // 강제 이동 목표 지점 마커 표시
         if (this.targetX !== null) {
             ctx.fillStyle = '#3b82f6';
             ctx.fillRect(this.targetX - 8, this.y - 2, 16, 4);
@@ -151,13 +158,12 @@ export class Character {
             ctx.fillRect(this.targetX - 2, this.y - 12, 4, 10);
         }
 
-        // 선택 표시 화살표
         if (isSelected) {
             ctx.fillStyle = '#60a5fa';
             ctx.beginPath();
-            ctx.moveTo(this.x, drawY - 10);
-            ctx.lineTo(this.x - 6, drawY - 18);
-            ctx.lineTo(this.x + 6, drawY - 18);
+            ctx.moveTo(this.x, drawY - 12);
+            ctx.lineTo(this.x - 6, drawY - 20);
+            ctx.lineTo(this.x + 6, drawY - 20);
             ctx.fill();
         }
 
@@ -165,22 +171,8 @@ export class Character {
         ctx.fillStyle = 'rgba(0, 0, 0, 0.35)';
         ctx.fillRect(drawX + 2, this.y - 3, this.width - 4, 5);
 
-        // 몸통
-        ctx.fillStyle = this.color;
-        ctx.fillRect(drawX + 4, drawY + 14, 16, 18);
-
-        // 머리
-        ctx.fillStyle = '#fde68a';
-        ctx.fillRect(drawX + 4, drawY, 16, 14);
-
-        // 눈
-        ctx.fillStyle = '#18181b';
-        const eyeOffset = this.dir === 1 ? 12 : 6;
-        if (this.state === 'REST') {
-            ctx.fillRect(drawX + eyeOffset, drawY + 7, 4, 2);
-        } else {
-            ctx.fillRect(drawX + eyeOffset, drawY + 5, 3, 4);
-        }
+        // 파츠별 도트 캐릭터 그리기
+        Character.drawSprite(ctx, drawX, drawY, this.appearance, this.dir, this.state === 'REST');
 
         // 이름표
         ctx.fillStyle = '#e4e4e7';
@@ -188,9 +180,58 @@ export class Character {
         ctx.textAlign = 'center';
         ctx.fillText(this.name, this.x, this.y + 13);
 
-        // 자동 줄바꿈 말풍선
         if (this.speechBubble) {
-            this._drawSpeechBubble(ctx, this.x, drawY - 22, this.speechBubble);
+            this._drawSpeechBubble(ctx, this.x, drawY - 24, this.speechBubble);
+        }
+    }
+
+    // 정적 도트 스프라이트 렌더러 (월드, 상태창 초상화, 커스텀 미리보기 공용)
+    static drawSprite(ctx, drawX, drawY, app, dir = 1, isResting = false) {
+        // 1. 장발 뒷머리 레이어
+        if (app.hairStyle === 'LONG') {
+            ctx.fillStyle = app.hairColor;
+            ctx.fillRect(drawX + 2, drawY + 4, 20, 22);
+        }
+
+        // 2. 다리/신발
+        ctx.fillStyle = '#27272a';
+        ctx.fillRect(drawX + 6, drawY + 30, 5, 6);
+        ctx.fillRect(drawX + 13, drawY + 30, 5, 6);
+
+        // 3. 의상 (상의)
+        ctx.fillStyle = app.outfitColor;
+        ctx.fillRect(drawX + 4, drawY + 16, 16, 14);
+
+        // 4. 얼굴 (피부 톤)
+        ctx.fillStyle = app.skinColor;
+        ctx.fillRect(drawX + 4, drawY + 2, 16, 14);
+
+        // 5. 눈
+        ctx.fillStyle = '#18181b';
+        const eyeOffset = dir === 1 ? 12 : 6;
+        if (isResting) {
+            ctx.fillRect(drawX + eyeOffset, drawY + 9, 4, 2);
+        } else {
+            ctx.fillRect(drawX + eyeOffset, drawY + 7, 3, 4);
+        }
+
+        // 6. 헤어 스타일 앞/윗머리 레이어
+        ctx.fillStyle = app.hairColor;
+        ctx.fillRect(drawX + 3, drawY, 18, 5); // 윗머리 공통
+
+        if (app.hairStyle === 'SHORT') {
+            const sideX = dir === 1 ? drawX + 3 : drawX + 17;
+            ctx.fillRect(sideX, drawY + 4, 4, 7);
+        } else if (app.hairStyle === 'BOB') {
+            ctx.fillRect(drawX + 2, drawY + 4, 4, 12);
+            ctx.fillRect(drawX + 18, drawY + 4, 4, 12);
+        } else if (app.hairStyle === 'LONG') {
+            ctx.fillRect(drawX + 3, drawY + 4, 3, 14);
+            ctx.fillRect(drawX + 18, drawY + 4, 3, 14);
+        } else if (app.hairStyle === 'SPIKY') {
+            ctx.fillRect(drawX + 5, drawY - 3, 3, 3);
+            ctx.fillRect(drawX + 11, drawY - 4, 3, 4);
+            ctx.fillRect(drawX + 16, drawY - 2, 3, 2);
         }
     }
 
@@ -201,7 +242,6 @@ export class Character {
         const paddingX = 8;
         const paddingY = 6;
 
-        // 글자 단위 줄바꿈 계산 (절대 잘리지 않음)
         const lines = [];
         let currentLine = '';
         for (const char of text) {
@@ -221,18 +261,15 @@ export class Character {
         const boxX = Math.round(x - boxW / 2);
         const boxY = Math.round(y - boxH);
 
-        // 말풍선 배경 및 테두리
         ctx.fillStyle = '#ffffff';
         ctx.fillRect(boxX, boxY, boxW, boxH);
         ctx.strokeStyle = '#18181b';
         ctx.lineWidth = 2;
         ctx.strokeRect(boxX, boxY, boxW, boxH);
 
-        // 말풍선 꼬리
         ctx.fillStyle = '#ffffff';
         ctx.fillRect(Math.round(x - 3), boxY + boxH, 6, 4);
 
-        // 텍스트 출력
         ctx.fillStyle = '#18181b';
         ctx.textAlign = 'center';
         lines.forEach((line, idx) => {
