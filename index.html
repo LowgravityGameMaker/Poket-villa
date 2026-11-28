@@ -1,11 +1,10 @@
-
 <!DOCTYPE html>
 <html lang="ko">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Pixel Terrarium</title>
-    <link rel="stylesheet" href="style.css?=v2">
+    <title>Pocket Villa</title>
+    <link rel="stylesheet" href="style.css?v=3">
 </head>
 <body>
     <div id="app">
@@ -16,56 +15,96 @@
                 <span id="time-display">DAY 1 | 08:00</span>
                 <span id="camera-target">시점: 자유</span>
             </div>
+            <!-- 강제 이동 위치 지정 안내 배너 -->
+            <div id="move-mode-banner" class="hidden">
+                상단 복도에서 이동시킬 위치를 터치하세요 (취소: 버튼 재클릭)
+            </div>
         </section>
 
         <!-- 하단: 관리자 대시보드 -->
         <section id="bottom-screen">
-            <!-- 캐릭터 빠른 선택 바 -->
             <div id="char-selector"></div>
 
-            <!-- 선택된 캐릭터 정보 패널 -->
             <div id="char-detail">
-                <div id="no-selection">상단 화면이나 위 목록에서 관찰할 캐릭터를 선택하세요.</div>
+                <div id="no-selection">관찰할 입주민을 선택하세요.</div>
                 
                 <div id="detail-content" class="hidden">
+                    <!-- 캐릭터 프로필 헤더 -->
                     <div class="char-header">
-                        <div>
-                            <h2 id="char-name">이름</h2>
-                            <span id="char-trait" class="badge">성격</span>
+                        <div class="char-title-group">
+                            <div id="char-avatar-box"></div>
+                            <div>
+                                <div class="name-row">
+                                    <h2 id="char-name">이름</h2>
+                                    <span id="char-personality-tag" class="badge">성격</span>
+                                </div>
+                                <p id="char-desc" class="sub-desc">성격 설명</p>
+                            </div>
                         </div>
                         <div id="char-state" class="state-tag">산책 중</div>
                     </div>
 
-                    <!-- 4대 욕구 게이지 -->
+                    <!-- 4대 욕구 게이지 (픽셀 SVG 아이콘 + 수치) -->
                     <div class="needs-grid">
-                        <div class="need-item">
-                            <span>배고픔</span>
+                        <div class="need-card">
+                            <div class="need-label">
+                                <svg class="px-icon" viewBox="0 0 16 16"><path fill="#f59e0b" d="M3 7h10v2H3zm1 3h8v2H4zm1-6h6v2H5z"/></svg>
+                                <span>배고픔</span>
+                                <strong id="val-hunger">100</strong>
+                            </div>
                             <div class="bar-bg"><div id="bar-hunger" class="bar-fill"></div></div>
                         </div>
-                        <div class="need-item">
-                            <span>수면</span>
+
+                        <div class="need-card">
+                            <div class="need-label">
+                                <svg class="px-icon" viewBox="0 0 16 16"><path fill="#60a5fa" d="M6 2h4v2H8v2h4v2H8v2h4v2H6v-2H4V4h2z"/></svg>
+                                <span>수면</span>
+                                <strong id="val-energy">100</strong>
+                            </div>
                             <div class="bar-bg"><div id="bar-energy" class="bar-fill"></div></div>
                         </div>
-                        <div class="need-item">
-                            <span>사교</span>
+
+                        <div class="need-card">
+                            <div class="need-label">
+                                <svg class="px-icon" viewBox="0 0 16 16"><path fill="#34d399" d="M2 3h12v7H6l-4 3V3z"/></svg>
+                                <span>사교</span>
+                                <strong id="val-social">100</strong>
+                            </div>
                             <div class="bar-bg"><div id="bar-social" class="bar-fill"></div></div>
                         </div>
-                        <div class="need-item">
-                            <span>평온</span>
+
+                        <div class="need-card">
+                            <div class="need-label">
+                                <svg class="px-icon" viewBox="0 0 16 16"><path fill="#f43f5e" d="M3 4h4v2h2V4h4v5h-2v2H9v2H7v-2H5V9H3z"/></svg>
+                                <span>평온</span>
+                                <strong id="val-stress">100</strong>
+                            </div>
                             <div class="bar-bg"><div id="bar-stress" class="bar-fill"></div></div>
                         </div>
                     </div>
 
-                    <!-- 관리자 개입 버튼 (뼈대) -->
+                    <!-- 관리자 개입 버튼 -->
                     <div class="action-bar">
-                        <button id="btn-move">강제 이동</button>
-                        <button id="btn-gift">간식 주기</button>
-                        <button id="btn-intro">소개 주선</button>
+                        <button id="btn-move">
+                            <svg class="btn-icon" viewBox="0 0 16 16"><path fill="currentColor" d="M7 2h2v7h3l-4 4-4-4h3z"/></svg>
+                            <span>위치 지정 이동</span>
+                        </button>
+                        <button id="btn-gift">
+                            <svg class="btn-icon" viewBox="0 0 16 16"><path fill="currentColor" d="M3 6h10v7H3zm2-3h6v2H5z"/></svg>
+                            <span>간식 배치</span>
+                        </button>
+                        <button id="btn-intro">
+                            <svg class="btn-icon" viewBox="0 0 16 16"><path fill="currentColor" d="M2 5h4v4H2zm8 0h4v4h-4zM6 7h4v1H6z"/></svg>
+                            <span>동선 유도</span>
+                        </button>
                     </div>
 
-                    <!-- 관계도 및 속마음 요약 -->
+                    <!-- 인간관계 & 속마음 -->
                     <div id="relation-box">
-                        <h3>인간관계 & 최근 속마음</h3>
+                        <div class="section-title">
+                            <svg class="px-icon" viewBox="0 0 16 16"><path fill="#a1a1aa" d="M2 3h12v2H2zm0 4h12v2H2zm0 4h8v2H2z"/></svg>
+                            <span>인간관계 및 속마음</span>
+                        </div>
                         <ul id="relation-list"></ul>
                     </div>
                 </div>
@@ -78,6 +117,6 @@
         </section>
     </div>
 
-    <script type="module" src="main.js?=v2"></script>
+    <script type="module" src="main.js?v=3"></script>
 </body>
 </html>
