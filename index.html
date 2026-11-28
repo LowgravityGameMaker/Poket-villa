@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>Pocket Villa</title>
-    <link rel="stylesheet" href="style.css?v=3">
+    <link rel="stylesheet" href="style.css?v=4">
 </head>
 <body>
     <div id="app">
@@ -15,7 +15,6 @@
                 <span id="time-display">DAY 1 | 08:00</span>
                 <span id="camera-target">시점: 자유</span>
             </div>
-            <!-- 강제 이동 위치 지정 안내 배너 -->
             <div id="move-mode-banner" class="hidden">
                 상단 복도에서 이동시킬 위치를 터치하세요 (취소: 버튼 재클릭)
             </div>
@@ -23,16 +22,22 @@
 
         <!-- 하단: 관리자 대시보드 -->
         <section id="bottom-screen">
-            <div id="char-selector"></div>
+            <div class="selector-row">
+                <div id="char-selector"></div>
+                <button id="btn-open-creator" title="새 입주민 등록">
+                    <svg class="btn-icon" viewBox="0 0 16 16"><path fill="currentColor" d="M7 2h2v5h5v2H9v5H7V9H2V7h5z"/></svg>
+                    <span>입주</span>
+                </button>
+            </div>
 
             <div id="char-detail">
-                <div id="no-selection">관찰할 입주민을 선택하세요.</div>
+                <div id="no-selection">관찰할 입주민을 선택하거나 우측 상단 [입주]로 새 캐릭터를 만드세요.</div>
                 
                 <div id="detail-content" class="hidden">
                     <!-- 캐릭터 프로필 헤더 -->
                     <div class="char-header">
                         <div class="char-title-group">
-                            <div id="char-avatar-box"></div>
+                            <canvas id="char-portrait" width="32" height="36"></canvas>
                             <div>
                                 <div class="name-row">
                                     <h2 id="char-name">이름</h2>
@@ -44,7 +49,7 @@
                         <div id="char-state" class="state-tag">산책 중</div>
                     </div>
 
-                    <!-- 4대 욕구 게이지 (픽셀 SVG 아이콘 + 수치) -->
+                    <!-- 4대 욕구 게이지 -->
                     <div class="needs-grid">
                         <div class="need-card">
                             <div class="need-label">
@@ -103,7 +108,7 @@
                     <div id="relation-box">
                         <div class="section-title">
                             <svg class="px-icon" viewBox="0 0 16 16"><path fill="#a1a1aa" d="M2 3h12v2H2zm0 4h12v2H2zm0 4h8v2H2z"/></svg>
-                            <span>인간관계 및 속마음</span>
+                            <span>인간관계 및 관계 상태</span>
                         </div>
                         <ul id="relation-list"></ul>
                     </div>
@@ -115,8 +120,51 @@
                 <div id="log-list"></div>
             </div>
         </section>
+
+        <!-- 커스텀 입주민 생성 모달 -->
+        <div id="creator-modal" class="modal-backdrop hidden">
+            <div class="modal-card">
+                <div class="modal-header">
+                    <h3>신규 입주민 커스터마이징</h3>
+                    <button id="btn-close-creator" class="close-btn">X</button>
+                </div>
+                
+                <div class="creator-preview-row">
+                    <canvas id="creator-preview" width="64" height="72"></canvas>
+                    <div class="creator-inputs">
+                        <label>이름 (최대 6자)
+                            <input type="text" id="input-char-name" maxlength="6" placeholder="이름 입력">
+                        </label>
+                        <label>성격 유형
+                            <select id="select-char-personality"></select>
+                        </label>
+                    </div>
+                </div>
+
+                <div class="custom-options">
+                    <div class="opt-group">
+                        <span>헤어 스타일</span>
+                        <div id="opt-hair-style" class="chip-row"></div>
+                    </div>
+                    <div class="opt-group">
+                        <span>헤어 색상</span>
+                        <div id="opt-hair-color" class="color-row"></div>
+                    </div>
+                    <div class="opt-group">
+                        <span>피부 톤</span>
+                        <div id="opt-skin-color" class="color-row"></div>
+                    </div>
+                    <div class="opt-group">
+                        <span>의상 색상</span>
+                        <div id="opt-outfit-color" class="color-row"></div>
+                    </div>
+                </div>
+
+                <button id="btn-confirm-create" class="primary-btn">빌라 입주 확정</button>
+            </div>
+        </div>
     </div>
 
-    <script type="module" src="main.js?v=3"></script>
+    <script type="module" src="main.js?v=4"></script>
 </body>
 </html>
